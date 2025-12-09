@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>GAA Manager 2001</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      /* Retro CM-style background */
+      body {
+        margin: 0;
+        font-family: "Tahoma", "Verdana", "Segoe UI", sans-serif;
+        background: #1e3a8a;
+        color: #ffffff;
+        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQImWP4//8/AwAI/AL+TeWYBQAAAABJRU5ErkJggg==");
+        background-repeat: repeat;
+        background-size: 4px 4px;
+      }
+
+      #root {
+        min-height: 100vh;
+      }
+
+      .retro-panel {
+        background: #3da0ff;
+        border: 2px solid #ffd700;
+        border-radius: 10px;
+        padding: 16px;
+        box-shadow: 0 0 12px rgba(0, 0, 50, 0.4);
+      }
+
+      .retro-header {
+        font-size: 22px;
+        font-weight: bold;
+        color: #ffd700;
+        margin-bottom: 10px;
+        text-shadow: 0 0 3px black;
+      }
+
+      .retro-btn {
+        padding: 10px 20px;
+        border-radius: 8px;
+        background: #ffd700;
+        color: #000;
+        border: 2px solid #000;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 3px 0 #000;
+        transition: transform 0.1s, box-shadow 0.1s;
+      }
+
+      .retro-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 0 #000;
+      }
+
+      .retro-btn:active {
+        transform: translateY(1px);
+        box-shadow: 0 1px 0 #000;
+      }
+
+      .retro-btn-secondary {
+        background: #0033aa;
+        color: #ffd700;
+        border: 2px solid #ffd700;
+      }
+
+      .retro-input {
+        width: 100%;
+        padding: 8px;
+        border: 2px solid #ffd700;
+        border-radius: 6px;
+        background: #0033aa;
+        color: #ffd700;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- React + ReactDOM from CDN -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.development.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
+    ></script>
+    <!-- Babel so we can write JSX directly in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      function MainMenu({ onStart }) {
+        return (
+          <div style={{ maxWidth: "700px", margin: "40px auto" }}>
+            <div className="retro-panel">
+              <h1 className="retro-header">GAA Manager 2001</h1>
+              <p style={{ color: "#002255", marginBottom: "20px" }}>
+                Step into the dugout and lead your county to glory.
+              </p>
+
+              <button
+                className="retro-btn"
+                style={{ width: "100%" }}
+                onClick={onStart}
+              >
+                Start Match Simulation
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      function MatchScreen({ onBack }) {
+        const [minute, setMinute] = useState(0);
+        const [homeScore, setHomeScore] = useState({ goals: 0, points: 0 });
+        const [awayScore, setAwayScore] = useState({ goals: 0, points: 0 });
+        const [commentary, setCommentary] = useState([]);
+        const [isPlaying, setIsPlaying] = useState(false);
+        const [speed, setSpeed] = useState("normal");
+
+        const intervalRef = useRef(null);
+
+        const speedMs = {
+          slow: 1200,
+          normal: 700,
+          fast: 300,
+        };
+
+        useEffect(() => {
+          if (isPlaying) {
+            intervalRef.current = setInterval(() => {
+              stepMinute();
+            }, speedMs[speed]);
+          }
+          return () => clearInterval(intervalRef.current);
+          // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [isPlaying, speed, minute, homeScore, awayScore]);
+
+        function formatScore(s) {
+          const total = s.goals * 3 + s.points;
+          return `${s.goals}-${s.points} (${total})`;
+        }
+
+        function addComment(text) {
+          setCommentary((prev) => [{ minute: minute + 1, text }, ...prev]);
+        }
+
+        function stepMinute() {
+          setMinute((prev) => {
+            const nextMinute = prev + 1;
+
+            if (nextMinute > 70) {
+              clearInterval(intervalRef.current);
+              setIsPlaying(false);
+              addComment("Full-time whistle!");
+              return prev;
+            }
+
+            simulateEvent();
+            return nextMinute;
+          });
+        }
+
+        function simulateEvent() {
+          const attacking = Math.random() < 0.5 ? "home" : "away";
+          const teamName = attacking === "home" ? "Home" : "Away";
+          const roll = Math.random();
+
+          if (roll < 0.2) {
+            addComment(\`\${teamName} recycle possession around the middle.\`);
+            return;
+          }
+
+          if (roll < 0.35) {
+            addComment(\`\${teamName} win a free in a scoring position.\`);
+            if (Math.random() < 0.7) {
+              if (attacking === "home") {
+                setHomeScore((s) => ({ ...s, points: s.points + 1 }));
+              } else {
+                setAwayScore((s) => ({ ...s, points: s.points + 1 }));
+              }
+              addComment(\`\${teamName} tap over the free for a point.\`);
+            } else {
+              addComment(
+                \`\${teamName} pull the free wide. Big chance missed.\`
+              );
+            }
+            return;
+          }
+
+          if (roll < 0.45) {
+            if (Math.random() < 0.45) {
+              if (attacking === "home") {
+                setHomeScore((s) => ({ ...s, goals: s.goals + 1 }));
+              } else {
+                setAwayScore((s) => ({ ...s, goals: s.goals + 1 }));
+              }
+              addComment(\`\${teamName} GOAL! Smashed into the net!\`);
+            } else {
+              addComment(
+                \`\${teamName} go for goal but it flashes across the face of the posts.\`
+              );
+            }
+            return;
+          }
+
+          if (Math.random() < 0.7) {
+            if (attacking === "home") {
+              setHomeScore((s) => ({ ...s, points: s.points + 1 }));
+            } else {
+              setAwayScore((s) => ({ ...s, points: s.points + 1 }));
+            }
+            addComment(\`\${teamName} clip a neat point from play.\`);
+          } else {
+            addComment(\`\${teamName} kick it wide under pressure.\`);
+          }
+        }
+
+        function handleStart() {
+          setMinute(0);
+          setHomeScore({ goals: 0, points: 0 });
+          setAwayScore({ goals: 0, points: 0 });
+          setCommentary([{ minute: 0, text: "Throw-in at Croke Park!" }]);
+          setIsPlaying(true);
+        }
+
+        function handlePause() {
+          setIsPlaying(false);
+          clearInterval(intervalRef.current);
+        }
+
+        function handleResume() {
+          if (minute >= 70) return;
+          setIsPlaying(true);
+        }
+
+        return (
+          <div style={{ maxWidth: "900px", margin: "20px auto" }}>
+            <div className="retro-panel">
+              <h2 className="retro-header">Match Simulation</h2>
+              <p style={{ color: "#001a44" }}>Minute: {minute}'</p>
+
+              <h3 className="retro-header">
+                Home {formatScore(homeScore)} — {formatScore(awayScore)} Away
+              </h3>
+
+              <div style={{ marginBottom: "10px" }}>
+                {!isPlaying && minute === 0 && (
+                  <button className="retro-btn" onClick={handleStart}>
+                    Start Match
+                  </button>
+                )}
+                {isPlaying && (
+                  <button
+                    className="retro-btn retro-btn-secondary"
+                    onClick={handlePause}
+                    style={{ marginRight: "8px" }}
+                  >
+                    Pause
+                  </button>
+                )}
+                {!isPlaying && minute > 0 && minute < 70 && (
+                  <button className="retro-btn" onClick={handleResume}>
+                    Resume
+                  </button>
+                )}
+
+                <button
+                  className="retro-btn retro-btn-secondary"
+                  style={{ marginLeft: "8px" }}
+                  onClick={onBack}
+                >
+                  Back to Menu
+                </button>
+              </div>
+
+              <div style={{ marginBottom: "12px", color: "#001a44" }}>
+                <strong>Speed: </strong>
+                <select
+                  value={speed}
+                  onChange={(e) => setSpeed(e.target.value)}
+                  className="retro-input"
+                  style={{
+                    width: "200px",
+                    display: "inline-block",
+                    marginLeft: "8px",
+                  }}
+                >
+                  <option value="slow">Slow</option>
+                  <option value="normal">Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </div>
+
+              <div className="retro-panel" style={{ marginTop: "16px" }}>
+                <h3 className="retro-header">Commentary</h3>
+                <div
+                  style={{
+                    maxHeight: "260px",
+                    overflowY: "auto",
+                    paddingRight: "8px",
+                    color: "#001a44",
+                  }}
+                >
+                  {commentary.map((line, idx) => (
+                    <p key={idx}>
+                      <strong>{line.minute}'</strong> — {line.text}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [screen, setScreen] = useState("menu");
+
+        if (screen === "match") {
+          return <MatchScreen onBack={() => setScreen("menu")} />;
+        }
+
+        return <MainMenu onStart={() => setScreen("match")} />;
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
